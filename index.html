@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>나의 맞춤 BMI 계산기 & 가이드</title>
+    <style>
+        body { font-family: 'Pretendard', sans-serif; background-color: #f4f7f6; display: flex; flex-direction: column; align-items: center; min-height: 100vh; margin: 0; padding: 20px; }
+        .container { background: white; padding: 2rem; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); width: 380px; text-align: center; margin-bottom: 20px; }
+        h1 { color: #333; margin-bottom: 1.5rem; font-size: 1.5rem; }
+        
+        /* 성별 선택 */
+        .gender-group { display: flex; gap: 10px; margin-bottom: 1.5rem; }
+        .gender-btn { flex: 1; padding: 10px; border: 2px solid #ddd; border-radius: 8px; background: white; cursor: pointer; font-weight: bold; transition: all 0.3s; }
+        .gender-btn.active { border-color: #4CAF50; background-color: #e8f5e9; color: #4CAF50; }
+
+        .input-group { margin-bottom: 1rem; text-align: left; }
+        label { display: block; margin-bottom: 5px; color: #666; font-weight: bold; font-size: 0.9rem; }
+        input { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; font-size: 1rem; }
+        
+        button#calc-btn { width: 100%; padding: 15px; background-color: #4CAF50; color: white; border: none; border-radius: 8px; font-size: 1.1rem; cursor: pointer; font-weight: bold; margin-top: 1rem; }
+        
+        #result { margin-top: 1.5rem; padding: 1.2rem; border-radius: 10px; display: none; border: 2px solid #eee; background-color: #fff; }
+        .bmi-value { font-size: 2rem; font-weight: bold; margin-bottom: 5px; }
+        .status-text { font-size: 1.2rem; font-weight: bold; margin-bottom: 10px; }
+
+        /* 가이드 섹션 스타일 */
+        #guide-section { width: 380px; background: white; padding: 1.5rem; border-radius: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.05); display: none; text-align: left; animation: fadeIn 0.5s; }
+        h2 { font-size: 1.1rem; color: #333; border-left: 4px solid #4CAF50; padding-left: 10px; margin-bottom: 15px; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+        th, td { padding: 10px; border-bottom: 1px solid #eee; text-align: center; }
+        th { background-color: #f9f9f9; color: #777; }
+        .row-under { color: #3498db; }
+        .row-normal { color: #2ecc71; font-weight: bold; }
+        .row-over { color: #f1c40f; }
+        .row-obese { color: #e74c3c; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>BMI 계산기</h1>
+    
+    <div class="gender-group">
+        <button type="button" class="gender-btn active" onclick="selectGender('male', this)">남성</button>
+        <button type="button" class="gender-btn" onclick="selectGender('female', this)">여성</button>
+    </div>
+
+    <div class="input-group">
+        <label>몸무게 (kg)</label>
+        <input type="number" id="weight" placeholder="예: 70" step="0.1">
+    </div>
+    <div class="input-group">
+        <label>키 (cm)</label>
+        <input type="number" id="height" placeholder="예: 175" step="0.1">
+    </div>
+    
+    <button id="calc-btn" onclick="calculateBMI()">결과 확인하기</button>
+
+    <div id="result">
+        <div class="bmi-value" id="bmiDisplay"></div>
+        <div class="status-text" id="statusDisplay"></div>
+        <p id="infoDisplay" style="font-size: 0.9rem; color: #666;"></p>
+    </div>
+</div>
+
+<div id="guide-section">
+    <h2>대한비만학회 BMI 기준표</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>구분</th>
+                <th>BMI 범위</th>
+                <th>위험도</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr class="row-under"><td>저체중</td><td>18.5 미만</td><td>주의</td></tr>
+            <tr class="row-normal"><td>정상</td><td>18.5 ~ 22.9</td><td>안전</td></tr>
+            <tr class="row-over"><td>과체중</td><td>23.0 ~ 24.9</td><td>경계</td></tr>
+            <tr class="row-obese"><td>비만</td><td>25.0 이상</td><td>위험</td></tr>
+        </tbody>
+    </table>
+    <p style="font-size: 0.75rem; color: #999; margin-top: 15px; line-height: 1.4;">
+        ※ 위 기준은 한국 성인 기준입니다. 근육량이 많거나 임산부의 경우 BMI 수치가 정확하지 않을 수 있습니다.
+    </p>
+</div>
+
+<script>
+    let selectedGender = 'male';
+
+    function selectGender(gender, btn) {
+        selectedGender = gender;
+        document.querySelectorAll('.gender-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+    }
+
+    function calculateBMI() {
+        const weight = parseFloat(document.getElementById('weight').value);
+        const heightCm = parseFloat(document.getElementById('height').value);
+        
+        if (!weight || !heightCm) {
+            alert("정보를 모두 입력해 주세요!");
+            return;
+        }
+
+        const heightM = heightCm / 100;
+        const bmi = weight / (heightM * heightM);
+        
+        document.getElementById('result').style.display = 'block';
+        document.getElementById('guide-section').style.display = 'block'; // 가이드 표시
+        
+        const bmiDisplay = document.getElementById('bmiDisplay');
+        const statusDisplay = document.getElementById('statusDisplay');
+        const infoDisplay = document.getElementById('infoDisplay');
+
+        bmiDisplay.innerText = bmi.toFixed(2);
+
+        let status = "";
+        let color = "";
+
+        if (bmi < 18.5) { status = "저체중"; color = "#3498db"; }
+        else if (bmi < 23) { status = "정상"; color = "#2ecc71"; }
+        else if (bmi < 25) { status = "과체중"; color = "#f1c40f"; }
+        else { status = "비만"; color = "#e74c3c"; }
+
+        statusDisplay.innerText = `판정: ${status}`;
+        statusDisplay.style.color = color;
+        document.getElementById('result').style.borderColor = color;
+        
+        infoDisplay.innerText = `${selectedGender === 'male' ? '남성' : '여성'} 기준 분석 데이터가 아래에 표시됩니다.`;
+        
+        // 결과로 스크롤 이동
+        window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+    }
+</script>
+
+</body>
+</html>
